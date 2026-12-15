@@ -2049,6 +2049,18 @@
         "-B",
         "iife"
       ]
+    },
+    {
+      "id": "apa_multi_view_f410s_hook",
+      "source": "tools/frida-agent/src/apa_multi_view_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/apa_multi_view_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
     }
   ]
 }

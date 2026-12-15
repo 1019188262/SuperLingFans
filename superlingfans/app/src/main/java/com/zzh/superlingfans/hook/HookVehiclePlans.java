@@ -99,6 +99,18 @@ final class HookVehiclePlans {
             .forbidsOutput("target_mismatch", "signature_check_failed", "install_failed")
             .waiting("等待全景原生服务")
             .build();
+
+    static final HookPlan APA_MULTI_VIEW_F410S = plan(
+            "apa_multi_view_f410s_hook", "com.dji.autoivi")
+            .props("debug.lf.apa_multi_view_state", "debug.lf.apa_multi_view_pid",
+                    "debug.lf.apa_multi_view_version")
+            .mode("debug.lf.apa_multi_view_mode", "f410s")
+            .profile("debug.lf.apa_multi_view_profile", "F410S")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__",
+                    "hook_installed class=android.app.Activity")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .waiting("等待智能泊车")
+            .build();
     static final HookPlan HVAC_HUAQIN = plan(
             "hvac_popup_huaqin_hook", "com.car.sgmw.hvac")
             .props("debug.lf.hvac_popup_hook_state", "debug.lf.hvac_popup_hook_pid",

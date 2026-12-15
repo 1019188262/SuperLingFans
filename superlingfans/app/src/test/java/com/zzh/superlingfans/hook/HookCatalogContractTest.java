@@ -77,10 +77,10 @@ public final class HookCatalogContractTest {
         // Debug 变体会额外开放 F510S 的 avm_speed_unlock，契约、变体与脚本资产各多一条。
         // EQ100 的 avm_speed_unlock 已下线（该车型退出由 com.dji.autoivi 独立控制，无法拦截）。
         int debugExtra = BuildConfig.DEBUG ? 1 : 0;
-        assertEquals(157 + debugExtra, contracts.length());
-        assertEquals(157 + debugExtra, variants.size());
-        assertEquals(81, planIds.size());
-        assertEquals(171 + debugExtra, assets.size());
+        assertEquals(158 + debugExtra, contracts.length());
+        assertEquals(158 + debugExtra, variants.size());
+        assertEquals(82, planIds.size());
+        assertEquals(172 + debugExtra, assets.size());
 
         boolean foundF520M0Hvac = false;
         boolean foundF520M0AdvancedAudio = false;
