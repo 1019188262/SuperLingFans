@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-45b970ff80768b5d",
+  "buildId": "local-2b7dd6c2072ec758",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -1819,6 +1819,43 @@
             "sha256": "62a3cbe34e7832ca881a323a390adb53162594c09b75804d96641cf1fbd0c5fd",
             "planBindings": [
               "plan.original_launcher_hook|runtime.original_launcher_hook.ccf5d497f454ebdd"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "featureId": "apa_multi_view_hook",
+      "variantId": "f410s",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "F410S"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.apa_multi_view",
+          "runtimeContractId": "runtime.apa_multi_view.29fa2704913a6d39",
+          "optional": false,
+          "scriptId": "apa_multi_view_f410s_hook",
+          "script": {
+            "scriptId": "apa_multi_view_f410s_hook",
+            "assetPath": "frida/apa_multi_view_f410s_hook.js",
+            "runtimeVersion": "opensource-apa_multi_view_f410s_hook@ec8d5a1dbc654309",
+            "bytes": 239330,
+            "sha256": "cfbde41566e007c05f36558ba3d6f382675c55009c786a5a9e10fb4ac7f5ba27",
+            "planBindings": [
+              "plan.apa_multi_view|runtime.apa_multi_view.29fa2704913a6d39"
             ]
           }
         }
@@ -7845,6 +7882,16 @@
       "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
       "planBindings": [
         "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
+      ]
+    },
+    {
+      "scriptId": "apa_multi_view_f410s_hook",
+      "assetPath": "frida/apa_multi_view_f410s_hook.js",
+      "runtimeVersion": "opensource-apa_multi_view_f410s_hook@ec8d5a1dbc654309",
+      "bytes": 239330,
+      "sha256": "cfbde41566e007c05f36558ba3d6f382675c55009c786a5a9e10fb4ac7f5ba27",
+      "planBindings": [
+        "plan.apa_multi_view|runtime.apa_multi_view.29fa2704913a6d39"
       ]
     }
   ]

@@ -55,6 +55,11 @@ final class HookVehicleVariants {
     }
 
     @Nullable
+    static Variant resolveApaMultiView(@NonNull VehicleProfileResolver.Profile profile) {
+        return isModel(profile, "F410S") ? new Variant(APA_MULTI_VIEW_F410S) : null;
+    }
+
+    @Nullable
     static Variant resolveHvacPopup(@NonNull VehicleProfileResolver.Profile profile) {
         if (isF520M0(profile) && profile.sdkInt == 33) {
             return new Variant(HVAC_F520M);

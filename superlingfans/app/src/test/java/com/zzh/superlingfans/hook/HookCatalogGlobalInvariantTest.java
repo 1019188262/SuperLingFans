@@ -22,6 +22,7 @@ public final class HookCatalogGlobalInvariantTest {
         List<String> expectedOrder = Arrays.asList(
                 "advanced_audio", "location_stability_hook", "floating_activityview_hook",
                 "home_button_hook", "original_launcher_hook", "avm_speed_unlock_hook",
+                "apa_multi_view_hook",
                 "install_confirm_assist_hook", "hvac_popup_hook", "poweroff_block_hook",
                 "log_access_hook", "wifi_auto_recovery_hook", "wifi_latency_fix_hook",
                 "bluetooth_ble_repair_hook", "f511s_door_state_hook",
@@ -38,7 +39,7 @@ public final class HookCatalogGlobalInvariantTest {
         Map<String, String> expectedGroups = expectedGroups();
         Map<String, String> expectedDescriptions = expectedDescriptions();
 
-        assertEquals(34, HookCatalog.all().size());
+        assertEquals(35, HookCatalog.all().size());
         Set<String> uniqueIds = new HashSet<>();
         for (int index = 0; index < HookCatalog.all().size(); index++) {
             HookCatalog.Feature feature = HookCatalog.all().get(index);
@@ -117,7 +118,7 @@ public final class HookCatalogGlobalInvariantTest {
                 "lyra_tips_hook", "lyra_suppress_hook");
         putAll(expected, "地图与导航", "sgmw_navi_fullscreen_hook",
                 "sgmw_navi_optimization_hook", "amapauto_immersive_hook");
-        putAll(expected, "界面与弹窗", "hvac_popup_hook",
+        putAll(expected, "界面与弹窗", "hvac_popup_hook", "apa_multi_view_hook",
                 "systemui_charge_popup_block_hook", "systemui_traffic_signal_f511s_hook",
                 "systemui_idle_load_opt_hook", "systemui_third_party_music_hook",
                 "systemui_home_button_rework_hook", "systemui_topbar_config_hook",
@@ -134,6 +135,7 @@ public final class HookCatalogGlobalInvariantTest {
         expected.put("home_button_hook", "选择按下星号键后立即打开的应用");
         expected.put("original_launcher_hook", "让原车桌面正确显示已安装的第三方应用图标");
         expected.put("avm_speed_unlock_hook", "让 360° 全景影像在行驶中也能正常打开");
+        expected.put("apa_multi_view_hook", "在泊车界面双击屏幕，快速显示或隐藏多视角泊车画面");
         expected.put("install_confirm_assist_hook", "安装应用或授予系统权限时，页面开关和确认按钮都能正常点击");
         expected.put("hvac_popup_hook", "调节空调时不再自动跳出原车空调页面");
         expected.put("poweroff_block_hook", "车辆准备下电时，自动取消关机并隐藏提醒弹窗");
