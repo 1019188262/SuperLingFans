@@ -176,6 +176,7 @@ final class HookEngineConfigurationCoordinator {
         for (HookCatalog.Feature feature : HookCatalog.all()) {
             String controlType = effectiveControlType(feature, profile);
             if (!("app_select_dialog".equals(controlType)
+                    || "navi_options_dialog".equals(controlType)
                     || "gesture_config_dialog".equals(controlType)
                     || "ordered_items_dialog".equals(controlType))) continue;
             HookCatalog.Variant variant = feature.resolve(profile);

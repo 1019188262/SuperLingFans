@@ -82,9 +82,12 @@ final class HookSteeringVoiceVariants {
         if (isModel(profile, "BINGO_SERIES")
                 && profile.sdkInt == 28
                 && profile.project.startsWith("E260MCE")) {
+            // 辅助计划负责把原车地图的界面按住（进程可后台跑，界面不出现），
+            // 直接导航模式下还要靠它拿到 psmap 搜索回来的经纬度。
             return new Variant(VOICE_NAVI_REDIRECT_BINGO,
-                    "app_select_dialog", "amap_package",
-                    "选择用于导航的高德应用（官方或魔改版）",
+                    "navi_options_dialog", "amap_package",
+                    "选择用于导航的高德应用，以及直接导航或先出候选列表；"
+                            + "两种方式都只调第三方地图，原车地图界面不会出现",
                     "off", "off", Collections.emptyList(),
                     PSMAP_SUPPRESS_BINGO);
         }

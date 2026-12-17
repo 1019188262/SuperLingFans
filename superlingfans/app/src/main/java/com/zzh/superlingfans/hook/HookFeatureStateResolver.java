@@ -113,6 +113,7 @@ final class HookFeatureStateResolver {
                 || "multi_select_dialog".equals(controlType)
                 || "topbar_config_dialog".equals(controlType)
                 || "app_select_dialog".equals(controlType)
+                || "navi_options_dialog".equals(controlType)
                 || "gesture_config_dialog".equals(controlType)
                 || "ordered_items_dialog".equals(controlType)
                 || "toggle_options_dialog".equals(controlType)

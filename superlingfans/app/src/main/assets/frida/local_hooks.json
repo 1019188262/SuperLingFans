@@ -2961,9 +2961,9 @@
           "script": {
             "scriptId": "voice_navi_redirect_bingo_hook",
             "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
-            "bytes": 250621,
-            "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
+            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@4127c722e4f54dd8",
+            "bytes": 257893,
+            "sha256": "8cf4e168242b9fc3e0c353b6dd61f5b9f33dbad6a0f838a46a7326a13e012a61",
             "planBindings": [
               "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
             ]
@@ -2977,9 +2977,9 @@
           "script": {
             "scriptId": "psmap_suppress_bingo_hook",
             "assetPath": "frida/psmap_suppress_bingo_hook.js",
-            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
-            "bytes": 237661,
-            "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
+            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@fac0734bcf7f92e1",
+            "bytes": 238737,
+            "sha256": "22807607e93440e93c5b971627f0fbac9f8c42d575fdc9ca3a855dd7e7fbf533",
             "planBindings": [
               "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
             ]
@@ -7867,9 +7867,9 @@
     {
       "scriptId": "voice_navi_redirect_bingo_hook",
       "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
-      "bytes": 250621,
-      "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
+      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@4127c722e4f54dd8",
+      "bytes": 257893,
+      "sha256": "8cf4e168242b9fc3e0c353b6dd61f5b9f33dbad6a0f838a46a7326a13e012a61",
       "planBindings": [
         "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
       ]
@@ -7877,9 +7877,9 @@
     {
       "scriptId": "psmap_suppress_bingo_hook",
       "assetPath": "frida/psmap_suppress_bingo_hook.js",
-      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
-      "bytes": 237661,
-      "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
+      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@fac0734bcf7f92e1",
+      "bytes": 238737,
+      "sha256": "22807607e93440e93c5b971627f0fbac9f8c42d575fdc9ca3a855dd7e7fbf533",
       "planBindings": [
         "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
       ]

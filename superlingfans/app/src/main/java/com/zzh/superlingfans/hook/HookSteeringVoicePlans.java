@@ -419,7 +419,10 @@ final class HookSteeringVoicePlans {
             .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
             .build();
     static final HookPlan PSMAP_SUPPRESS_BINGO = plan(
-            "psmap_suppress_bingo_hook", "com.desaysv.psmap")
+            "psmap_suppress_bingo_hook", "com.sgmw.psmap", "com.desaysv.psmap")
+            // targetProcesses 变了会让计算出的 contract id 变化，而 local_hooks.json 里的
+            // runtimeContractId 是静态的，必须显式覆盖成同一个，否则整组脚本解析不到（plans=0）
+            .contractIds("plan.psmap_suppress", "runtime.psmap_suppress.ee6f5baa0baddeff")
             .props("debug.lf.psmap_suppress_state", "debug.lf.psmap_suppress_pid",
                     "debug.lf.psmap_suppress_version")
             .mode("debug.lf.psmap_suppress_mode", "bingo")

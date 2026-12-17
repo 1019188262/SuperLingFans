@@ -78,6 +78,7 @@ final class NativeFeatureEditors {
             case "topbar_config_dialog": value = topbar(body, feature); break;
             case "gesture_config_dialog": value = gestures(body, feature); break;
             case "ordered_items_dialog": value = ordered(body, feature); break;
+            case "navi_options_dialog": value = naviOptions(body, feature); break;
             case "toggle_options_dialog": {
                 Switch debug = toggle(body, "调试信息 · 原厂地图红绿灯数据", parse(selected(feature)).optBoolean("debugOverlay"));
                 value = () -> obj("debugOverlay", debug.isChecked()).toString(); break;
@@ -192,6 +193,86 @@ final class NativeFeatureEditors {
             return obj("schemaVersion", 2, "residentMetrics", metricValues, "popupAutoCloseSeconds",
                     timeOptions[timeBar.getProgress()], "showDateWeekday", f510c || date.isChecked(), "hiddenElements", hiddenValues).toString();
         };
+    }
+
+    /**
+     * 导航地图 + 导航方式。值格式：`off` | `<pkg>`（直接导航）| `<pkg>|list`（先出候选列表）。
+     * 模式只下发给 agent，App 不做任何实际唤起；选「关闭」时模式不参与保存。
+     */
+    private Supplier<String> naviOptions(LinearLayout body, JSONObject feature) {
+        List<JSONObject> options = options(feature);
+        String stored = selected(feature);
+        // feature 处于关闭态时 selectedValue 是 "false"，要当成 off 处理，
+        // 否则「关闭」会被无条件选中（曾经导致每次打开都只剩关闭）。
+        if (stored == null || stored.isEmpty() || "false".equals(stored)) stored = "off";
+        String storedPackage = naviPackage(stored);
+        boolean storedList = naviListMode(stored);
+        final boolean storedOff = "off".equals(stored) || storedPackage.isEmpty();
+        String offValue = options.isEmpty() ? "off" : options.get(0).optString("value", "off");
+
+        host.section(body, "导航地图", "只用第三方地图起导航，原车地图全程不会被唤醒；选「关闭」则恢复原车行为。");
+        List<CheckBox> checks = new ArrayList<>();
+        List<String> values = new ArrayList<>();
+        Runnable[] syncMode = new Runnable[1];
+        for (JSONObject option : options) {
+            String optionValue = option.optString("value");
+            values.add(optionValue);
+            // 注意运算符优先级：这里必须显式括起来，否则「关闭」项永远为 true。
+            boolean checked = storedOff
+                    ? optionValue.equals(offValue)
+                    : optionValue.equals(storedPackage);
+            CheckBox check = check(body, option.optString("label"), checked);
+            checks.add(check);
+            check.setOnCheckedChangeListener((button, isChecked) -> {
+                if (isChecked) for (CheckBox other : checks) if (other != check) other.setChecked(false);
+                if (syncMode[0] != null) syncMode[0].run();
+            });
+        }
+
+        ui().space(body, 18);
+        host.section(body, "导航方式", "目的地明确选直接导航；想先看距离/多结果选先出候选列表。");
+        CheckBox direct = check(body, "直接导航", !storedList);
+        body.addView(ui().label("拿到目的地后直接在高德开始算路", 18, ui().muted, false));
+        ui().space(body, 8);
+        CheckBox list = check(body, "先出候选列表", storedList);
+        body.addView(ui().label(
+                "先在高德弹出搜索结果，手动点一条再开始导航（全程不打开原车地图）", 18, ui().muted, false));
+        direct.setOnCheckedChangeListener((button, isChecked) -> {
+            if (isChecked) list.setChecked(false);
+        });
+        list.setOnCheckedChangeListener((button, isChecked) -> {
+            if (isChecked) direct.setChecked(false);
+        });
+        syncMode[0] = () -> {
+            String current = naviSelected(checks, values);
+            boolean enabled = current != null && !current.equals(offValue);
+            direct.setEnabled(enabled);
+            list.setEnabled(enabled);
+        };
+        syncMode[0].run();
+
+        return () -> {
+            String packageName = naviSelected(checks, values);
+            if (packageName == null) return null;
+            if (packageName.equals(offValue)) return "off";
+            // 地图选了但两个模式都被取消勾选时兑底直接导航，不给用户一个无法保存的死局。
+            return list.isChecked() ? packageName + "|list" : packageName;
+        };
+    }
+
+    private static String naviSelected(List<CheckBox> checks, List<String> values) {
+        for (int i = 0; i < checks.size(); i++) if (checks.get(i).isChecked()) return values.get(i);
+        return null;
+    }
+
+    private static String naviPackage(String value) {
+        if (value == null) return "";
+        int separator = value.indexOf('|');
+        return (separator < 0 ? value : value.substring(0, separator)).trim();
+    }
+
+    private static boolean naviListMode(String value) {
+        return value != null && value.indexOf("|list") >= 0;
     }
 
     private Supplier<String> gestures(LinearLayout body, JSONObject feature) {
