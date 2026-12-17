@@ -22,7 +22,7 @@ public final class HookCatalogGlobalInvariantTest {
         List<String> expectedOrder = Arrays.asList(
                 "advanced_audio", "location_stability_hook", "floating_activityview_hook",
                 "home_button_hook", "original_launcher_hook", "avm_speed_unlock_hook",
-                "apa_multi_view_hook",
+                "reverse_line_hook", "apa_multi_view_hook",
                 "install_confirm_assist_hook", "hvac_popup_hook", "poweroff_block_hook",
                 "log_access_hook", "wifi_auto_recovery_hook", "wifi_latency_fix_hook",
                 "bluetooth_ble_repair_hook", "f511s_door_state_hook",
@@ -39,7 +39,7 @@ public final class HookCatalogGlobalInvariantTest {
         Map<String, String> expectedGroups = expectedGroups();
         Map<String, String> expectedDescriptions = expectedDescriptions();
 
-        assertEquals(35, HookCatalog.all().size());
+        assertEquals(36, HookCatalog.all().size());
         Set<String> uniqueIds = new HashSet<>();
         for (int index = 0; index < HookCatalog.all().size(); index++) {
             HookCatalog.Feature feature = HookCatalog.all().get(index);
@@ -105,7 +105,7 @@ public final class HookCatalogGlobalInvariantTest {
     private static Map<String, String> expectedGroups() {
         Map<String, String> expected = new LinkedHashMap<>();
         putAll(expected, "车辆功能与状态", "advanced_audio", "avm_speed_unlock_hook",
-                "poweroff_block_hook", "f511s_door_state_hook");
+                "reverse_line_hook", "poweroff_block_hook", "f511s_door_state_hook");
         putAll(expected, "地图与导航", "location_stability_hook");
         putAll(expected, "应用与多窗口", "floating_activityview_hook",
                 "original_launcher_hook");
@@ -135,6 +135,7 @@ public final class HookCatalogGlobalInvariantTest {
         expected.put("home_button_hook", "选择按下星号键后立即打开的应用");
         expected.put("original_launcher_hook", "让原车桌面正确显示已安装的第三方应用图标");
         expected.put("avm_speed_unlock_hook", "让 360° 全景影像在行驶中也能正常打开");
+        expected.put("reverse_line_hook", "换装 1920×1080 屏幕后，校正倒车辅助线的显示比例，让辅助线与倒车影像对齐");
         expected.put("apa_multi_view_hook", "在泊车界面双击屏幕，快速显示或隐藏多视角泊车画面");
         expected.put("install_confirm_assist_hook", "安装应用或授予系统权限时，页面开关和确认按钮都能正常点击");
         expected.put("hvac_popup_hook", "调节空调时不再自动跳出原车空调页面");

@@ -6160,6 +6160,43 @@
           }
         }
       ]
+    },
+    {
+      "featureId": "reverse_line_hook",
+      "variantId": "bingo_series",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "BINGO_SERIES"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.reverse_line_bingo",
+          "runtimeContractId": "runtime.reverse_line_bingo.5f0c2e8a1b7d3c94",
+          "optional": false,
+          "scriptId": "reverse_line_bingo_hook",
+          "script": {
+            "scriptId": "reverse_line_bingo_hook",
+            "assetPath": "frida/reverse_line_bingo_hook.js",
+            "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
+            "bytes": 2699,
+            "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
+            "planBindings": [
+              "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
+            ]
+          }
+        }
+      ]
     }
   ],
   "scripts": [
@@ -7892,6 +7929,16 @@
       "sha256": "cfbde41566e007c05f36558ba3d6f382675c55009c786a5a9e10fb4ac7f5ba27",
       "planBindings": [
         "plan.apa_multi_view|runtime.apa_multi_view.29fa2704913a6d39"
+      ]
+    },
+    {
+      "scriptId": "reverse_line_bingo_hook",
+      "assetPath": "frida/reverse_line_bingo_hook.js",
+      "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
+      "bytes": 2699,
+      "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
+      "planBindings": [
+        "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
       ]
     }
   ]
