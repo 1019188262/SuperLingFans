@@ -55,6 +55,17 @@ final class HookVehicleVariants {
     }
 
     @Nullable
+    static Variant resolveReverseLine(@NonNull VehicleProfileResolver.Profile profile) {
+        // 缤果系列里只给 E260MCE（缤果 Plus）：它的原厂预设是 1280×720，
+        // 换 1920×1080 屏后辅助线会按 773×553 画进 1160×830 的相机区。
+        if (profile.sdkInt == 28 && isModel(profile, "BINGO_SERIES")
+                && profile.project.startsWith("E260MCE")) {
+            return new Variant(REVERSE_LINE_BINGO);
+        }
+        return null;
+    }
+
+    @Nullable
     static Variant resolveApaMultiView(@NonNull VehicleProfileResolver.Profile profile) {
         return isModel(profile, "F410S") ? new Variant(APA_MULTI_VIEW_F410S) : null;
     }

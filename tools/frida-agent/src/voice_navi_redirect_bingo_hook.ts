@@ -22,6 +22,11 @@ const PROP_STATE = PROP_PREFIX + "state";
 const PROP_PID = PROP_PREFIX + "pid";
 const PROP_VERSION = PROP_PREFIX + "version";
 const PROP_MODE = PROP_PREFIX + "mode";
+// 多 ROM（4.1.52 legacy / 4.2.49 Lyra4）能力位与导航模式。
+// 这三个键不挂在 bingo_ 前缀下，App 状态页与 UI 直接读。
+const PROP_CAPS = "debug.lf.voice_navi_caps";
+const PROP_PROFILE = "debug.lf.voice_navi_profile";
+const PROP_NAVI_MODE = "debug.lf.voice_navi_mode";
 const PROP_COUNT = PROP_PREFIX + "redirect_count";
 const PROP_LAST = PROP_PREFIX + "last_dest";
 const PROP_ERROR = PROP_PREFIX + "last_error";
@@ -37,6 +42,15 @@ const AMAP_ACTION = "AUTONAVI_STANDARD_BROADCAST_RECV";
 const AMAP_KEY_START_NAVI = 10038;
 const FLAG_ACTIVITY_NEW_TASK = 0x10000000;
 
+// 能力探测目标类（两代 ROM 的差异点，见 设计-多ROM适配.md）
+const CLS_FRONT_DISPLAY = "com.sgmw.voice_engine.scenehandle.FrontDisplayManager";
+const CLS_DISPATCH = "com.sgmw.voice_engine.msg.DispatchManager";
+const CLS_NLU_NAVI = "com.sgmw.voice_engine.scenehandle.aispeech.AiSpeechDispatchNavi";
+const CLS_VR_NAVI = "com.sgmw.voice_engine.vradapter.VrNaviManager";
+const CLS_DESAY_PROXY = "com.aispeech.lyra.adapter.navi.DeSayNaviProxy";
+const CLS_VOICE_ENGINE = "com.sgmw.voice_engine.impl.VoiceEngineImpl";
+const CLS_TTS = "com.sgmw.voice_engine.impl.TtsEngineImpl";
+
 const NAV_TYPES = new Set<string>([
   "dsv.focus.navi.start.route",
   "dsv.focus.navi.start.dest",
@@ -47,12 +61,43 @@ const NAV_TYPES = new Set<string>([
   "sgmw.focus.navi.start.dest.strategy",
   "sgmw.focus.navi.start.destpass.search.latlon",
 ]);
+let lastPoiAt = 0;
+
+const OPEN_TYPES = new Set<string>([
+  "dsv.focus.navi.open",
+  "sgmw.focus.navi.open",
+]);
+
 const QUERY_TYPES = new Set<string>([
   "dsv.focus.navi.query.dest",
   "sgmw.focus.navi.query.dest",
+  // 4.2.49 实测补充：附近/沿途搜索也走同一层，不拦就会拉起原车地图
+  "dsv.focus.navi.query.near.cur",
+  "dsv.focus.navi.query.near.location",
+  "dsv.focus.navi.query.search.along",
 ]);
 
 type Dest = { name: string; lat: number; lon: number };
+
+type Caps = {
+  vr_navi: boolean;
+  desay_proxy: boolean;
+  front_display: boolean;
+  dispatch_hmi: boolean;
+  nlu_json: boolean;
+  voice_engine_impl: boolean;
+  tts_impl: boolean;
+};
+
+let detectedCaps: Caps = {
+  vr_navi: false,
+  desay_proxy: false,
+  front_display: false,
+  dispatch_hmi: false,
+  nlu_json: false,
+  voice_engine_impl: false,
+  tts_impl: false,
+};
 
 let gsonInstance: any = null;
 let lastRedirectAt = 0;
@@ -123,6 +168,93 @@ function fail(message: unknown): void {
   const text = short(message);
   setProp(PROP_ERROR, text);
   log("error: " + text);
+}
+
+// ---- 能力探测（capability probe）----
+// 逐项 try/catch，任何失败都不能抛；装 hook 之前先跑一遍，结果写系统属性供 UI 判成降级。
+
+function hasClass(className: string): boolean {
+  try {
+    Java.use(className);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function hasMethodOverload(className: string, method: string, signature: string[]): boolean {
+  try {
+    const Cls: any = Java.use(className);
+    const target: any = Cls[method];
+    target.overload.apply(target, signature);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function probeCaps(): Caps {
+  const caps: Caps = {
+    vr_navi: false,
+    desay_proxy: false,
+    front_display: false,
+    dispatch_hmi: false,
+    nlu_json: false,
+    voice_engine_impl: false,
+    tts_impl: false,
+  };
+  try {
+    caps.front_display = hasClass(CLS_FRONT_DISPLAY);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    caps.dispatch_hmi = hasClass(CLS_DISPATCH);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    caps.nlu_json = hasClass(CLS_NLU_NAVI);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    // 两个 overload 都在才算 1：只装一半说明类被改过，不能当主路径。
+    caps.vr_navi = hasClass(CLS_VR_NAVI)
+      && hasMethodOverload(CLS_VR_NAVI, "voiceNaviUiConnect", ["java.lang.String", "java.lang.String"])
+      && hasMethodOverload(CLS_VR_NAVI, "startNaviRoute",
+        ["java.lang.String", "double", "double", "double", "double"]);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    caps.desay_proxy = hasClass(CLS_DESAY_PROXY)
+      && hasMethodOverload(CLS_DESAY_PROXY, "startNavigation", ["java.lang.String"]);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    caps.voice_engine_impl = hasClass(CLS_VOICE_ENGINE);
+  } catch (e) { /* probe must never throw */ }
+  try {
+    caps.tts_impl = hasClass(CLS_TTS);
+  } catch (e) { /* probe must never throw */ }
+  return caps;
+}
+
+function capsToString(caps: Caps): string {
+  return "vr_navi=" + (caps.vr_navi ? "1" : "0")
+    + ",desay_proxy=" + (caps.desay_proxy ? "1" : "0")
+    + ",front_display=" + (caps.front_display ? "1" : "0")
+    + ",dispatch_hmi=" + (caps.dispatch_hmi ? "1" : "0")
+    + ",nlu_json=" + (caps.nlu_json ? "1" : "0")
+    + ",voice_engine_impl=" + (caps.voice_engine_impl ? "1" : "0")
+    + ",tts_impl=" + (caps.tts_impl ? "1" : "0");
+}
+
+function resolveProfile(caps: Caps): string {
+  // 不用版本号字符串（以后还会变），只按类结构判代。
+  if (caps.desay_proxy) return "lyra4";
+  if (caps.nlu_json || caps.dispatch_hmi) return "legacy";
+  return "unknown";
+}
+
+// ---- 导航模式 ----
+// direct（缺省）：直接发高德导航广播算路；list：只发关键词让高德自己出候选列表。
+
+function naviMode(): string {
+  const raw = prop(PROP_NAVI_MODE, "direct").trim().toLowerCase();
+  return raw === "list" ? "list" : "direct";
 }
 
 function isEnabled(): boolean {
@@ -232,6 +364,117 @@ function isAmapRunning(context: any): boolean {
   }
 }
 
+// ================= 画中画选屏（移植自 v23） =================
+/** 读一次 dumpsys activity activities，得到「每块屏上有哪些 App 的任务」 */
+function readDisplayTasks(): { tasks: { [id: number]: string[] }; empty: boolean[] } | null {
+  let stream: any = null;
+  try {
+    const Runtime: any = Java.use("java.lang.Runtime");
+    const args: any = Java.array("java.lang.String", ["sh", "-c", "dumpsys activity activities"]);
+    const process = Runtime.getRuntime().exec(args);
+    stream = process.getInputStream();
+    const ByteArrayOutputStream: any = Java.use("java.io.ByteArrayOutputStream");
+    const out = ByteArrayOutputStream.$new();
+    const buffer: any = Java.array("byte", new Array(8192).fill(0));
+    let read = 0;
+    while ((read = Number(stream.read(buffer))) > 0) out.write(buffer, 0, read);
+    const text = String((Java.use("java.lang.String") as any).$new(out.toByteArray(), "UTF-8"));
+    out.close();
+    process.waitFor();
+    const tasks: { [id: number]: string[] } = {};
+    const empty: boolean[] = [];
+    let current = -1;
+    for (const line of text.split("\n")) {
+      const displayMatch = /^Display #(\d+)/.exec(line);
+      if (displayMatch !== null) {
+        current = Number(displayMatch[1]);
+        tasks[current] = [];
+        empty[current] = true;
+        continue;
+      }
+      if (current < 0) continue;
+      const taskMatch = /TaskRecord\{[^}]*A=([\w.]+)/.exec(line);
+      if (taskMatch !== null) {
+        const pkg = taskMatch[1];
+        if (tasks[current].indexOf(pkg) < 0) tasks[current].push(pkg);
+        empty[current] = false;
+      }
+    }
+    return { tasks: tasks, empty: empty };
+  } catch (e) {
+    log("dumpsys_failed: " + e);
+    return null;
+  } finally {
+    try { if (stream !== null) stream.close(); } catch (e) { /* ignore */ }
+  }
+}
+
+/** 选画中画屏：目标 App 在哪块卡就用哪块；没有就挑空卡；再不行用最大 id */
+function pipDisplayId(pkg: string): number {
+  const override = Number(prop("debug.lf.voice_navi_pip_override", "0"));
+  if (isFinite(override) && override > 0) {
+    log("pip_choice=override display=" + override);
+    return override;
+  }
+  const cards: number[] = [];
+  try {
+    const ctx = resolveContext();
+    const DisplayManager: any = Java.use("android.hardware.display.DisplayManager");
+    const manager = Java.cast(ctx.getSystemService("display"), DisplayManager);
+    const displays = manager.getDisplays();
+    for (let i = 0; i < displays.length; i += 1) {
+      const display = displays[i];
+      if (String(display.getName()).indexOf("LegacyActivityView") >= 0) {
+        cards.push(Number(display.getDisplayId()));
+      }
+    }
+  } catch (e) {
+    log("pip_display_probe_failed: " + e);
+  }
+  if (cards.length === 0) {
+    log("pip_choice=none");
+    return -1;
+  }
+  cards.sort((a, b) => a - b);
+  const info = readDisplayTasks();
+  if (info !== null) {
+    for (const id of cards) {
+      if ((info.tasks[id] || []).indexOf(pkg) >= 0) {
+        log("pip_choice=app display=" + id);
+        return id;
+      }
+    }
+    for (const id of cards) {
+      if (info.empty[id] === true) {
+        log("pip_choice=empty display=" + id);
+        return id;
+      }
+    }
+  }
+  const fallback = cards[cards.length - 1];
+  log("pip_choice=fallback display=" + fallback);
+  return fallback;
+}
+
+/** 带「画中画屏」启动；没有卡就普通启动 */
+function startAmapIntent(context: any, intent: any): void {
+  const pip = pipDisplayId(resolveAmapPackage());
+  if (pip > 0) {
+    try {
+      const ActivityOptions: any = Java.use("android.app.ActivityOptions");
+      const options = ActivityOptions.makeBasic();
+      options.setLaunchDisplayId(pip);
+      context.startActivity(intent, options.toBundle());
+      log("start_activity_with_display display=" + pip);
+      return;
+    } catch (e) {
+      log("start_with_options_failed: " + e + " fallback=plain");
+    }
+  }
+  context.startActivity(intent);
+  log("start_activity_plain");
+}
+
 function launchAmap(context: any): boolean {
   try {
     const launch = context.getPackageManager().getLaunchIntentForPackage(resolveAmapPackage());
@@ -240,7 +483,7 @@ function launchAmap(context: any): boolean {
       return false;
     }
     launch.addFlags(FLAG_ACTIVITY_NEW_TASK);
-    context.startActivity(launch);
+    startAmapIntent(context, launch);
     log("amap_launch_requested");
     return true;
   } catch (e) {
@@ -250,20 +493,59 @@ function launchAmap(context: any): boolean {
 }
 
 function sendAmapNavigation(context: any, dest: Dest): void {
-  const Intent: any = Java.use("android.content.Intent");
-  const intent = Intent.$new();
-  intent.setAction(AMAP_ACTION);
-  intent.setPackage(resolveAmapPackage());
-  intent.putExtra.overload("java.lang.String", "int").call(intent, "KEY_TYPE", AMAP_KEY_START_NAVI);
-  intent.putExtra.overload("java.lang.String", "java.lang.String").call(intent, "POINAME", dest.name);
-  intent.putExtra.overload("java.lang.String", "double").call(intent, "LAT", dest.lat);
-  intent.putExtra.overload("java.lang.String", "double").call(intent, "LON", dest.lon);
-  intent.putExtra.overload("java.lang.String", "int").call(intent, "DEV", 0);
-  intent.putExtra.overload("java.lang.String", "int").call(intent, "STYLE", -1);
-  intent.putExtra.overload("java.lang.String", "java.lang.String")
-    .call(intent, "SOURCE_APP", "小菱");
-  context.sendBroadcast(intent);
-  log("amap_broadcast_sent name=" + dest.name + " lat=" + dest.lat + " lon=" + dest.lon);
+  // 实测：4.2.49 的高德不认 AUTONAVI_STANDARD_BROADCAST_RECV，但认带坐标的 navi URI
+  sendAmapNaviUri(context, dest);
+}
+
+// list 模式：只把目的地名字抛给高德，由高德自己搜出候选列表；
+// 不需要坐标，点选后由高德接管，不再补发导航广播。
+// 协议同 f510c/f510s 的 keywordNavi。
+function sendAmapKeywordList(context: any, name: string): boolean {
+  try {
+    const Intent: any = Java.use("android.content.Intent");
+    const UriBuilder: any = Java.use("android.net.Uri$Builder");
+    const uri = UriBuilder.$new()
+      .scheme("androidauto")
+      .authority("keywordNavi")
+      .appendQueryParameter("sourceApplication", "小菱")
+      .appendQueryParameter("keywords", name)
+      .appendQueryParameter("style", "-1")
+      .appendQueryParameter("dev", "0")
+      .build();
+    const intent = Intent.$new("android.intent.action.VIEW", uri);
+    intent.setPackage(resolveAmapPackage());
+    intent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+    startAmapIntent(context, intent);
+    log("amap_keyword_list_sent name=" + name);
+    return true;
+  } catch (e) {
+    fail("amap_keyword_list_failed: " + e);
+    return false;
+  }
+}
+
+/** key-free：androidauto://route?dname=… 由高德自己解析坐标并算路 */
+function sendAmapRouteByName(context: any, name: string): boolean {
+  try {
+    const Intent: any = Java.use("android.content.Intent");
+    const UriBuilder: any = Java.use("android.net.Uri$Builder");
+    const uri = UriBuilder.$new()
+      .scheme("androidauto")
+      .authority("route")
+      .appendQueryParameter("sourceApplication", "小菱")
+      .appendQueryParameter("dname", name)
+      .appendQueryParameter("dev", "0")
+      .build();
+    const intent = Intent.$new("android.intent.action.VIEW", uri);
+    intent.setPackage(resolveAmapPackage());
+    intent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+    context.startActivity(intent);
+    log("amap_route_by_name_sent name=" + name);
+    return true;
+  } catch (e) {
+    fail("amap_route_by_name_failed: " + e);
+    return false;
+  }
 }
 
 function validDest(name: string, lat: number, lon: number): boolean {
@@ -302,10 +584,21 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
     }
     const context = resolveContext();
     const running = isAmapRunning(context);
-    log("amap_running=" + running);
+    // 导航方式：direct = 直接发广播算路；list = 只发关键词，高德自己出候选列表。
+    let mode = naviMode();
+    if (mode === "list" && dest.name.trim().length === 0) {
+      // list 模式全靠名字，名字为空时不能发空关键词，退回 direct。
+      log("list_mode_no_name_fallback_direct lat=" + dest.lat + " lon=" + dest.lon);
+      mode = "direct";
+    }
+    const dispatchToAmap = (ctx: any) => {
+      if (mode === "list") sendAmapKeywordList(ctx, dest.name);
+      else sendAmapNavigation(ctx, dest);
+    };
+    log("amap_running=" + running + " mode=" + mode);
     if (running) {
       // 已在运行（包括画中画）时只发一次，绝不重复拉导航。
-      sendAmapNavigation(context, dest);
+      dispatchToAmap(context);
     } else {
       if (!launchAmap(context)) {
         return false;
@@ -313,7 +606,7 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
       // 冷启动只补一次，3 秒足够进程就绪；多次补发会导致高德重复导航。
       scheduleJava(3000, () => {
         try {
-          sendAmapNavigation(resolveContext(), dest);
+          dispatchToAmap(resolveContext());
         } catch (e) {
           fail("delayed_broadcast_failed: " + e);
         }
@@ -327,7 +620,7 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
     setProp(PROP_COUNT, String(redirectCount));
     setProp(PROP_LAST, source + "|" + dest.name + "|" + dest.lat + "|" + dest.lon);
     setProp(PROP_ERROR, "");
-    log("redirected source=" + source + " name=" + dest.name
+    log("redirected source=" + source + " mode=" + mode + " name=" + dest.name
       + " lat=" + dest.lat + " lon=" + dest.lon);
     if (speakOk) speakOkay();
     closeVoiceOverlayAndStopSr();
@@ -372,6 +665,28 @@ function parsePoiList(content: string): Dest | null {
     fail("parse_poi_list_failed: " + e);
     return null;
   }
+}
+
+function parseQueryName(data: string): string {
+  try {
+    const JSONObject: any = Java.use("org.json.JSONObject");
+    const payload = JSONObject.$new(data);
+    const name = payload.optString("e_query_name", "");
+    return String(name === null || name === undefined ? "" : name).trim();
+  } catch (e) {
+    log("parse_query_failed: " + e);
+    return "";
+  }
+}
+
+/** 搜索阶段的计数/末次记录（与 redirect() 用同一组属性，UI 里能一眼看到） */
+function bumpRedirect(source: string, name: string, lat: number, lon: number): void {
+  redirectCount += 1;
+  setProp(PROP_COUNT, String(redirectCount));
+  setProp(PROP_LAST, source + "|" + name + "|" + lat + "|" + lon);
+  setProp(PROP_ERROR, "");
+  lastDestKey = name + "|" + lat + "|" + lon;
+  lastRedirectAt = Date.now();
 }
 
 function parseDestPayload(data: string): Dest | null {
@@ -759,6 +1074,79 @@ function installRouteHook(): boolean {
   }
 }
 
+/** 从 psmap 的 POI 搜索结果里取第一条（带经纬度） */
+function parseFirstPoi(json: string): Dest | null {
+  try {
+    const JSONObject: any = Java.use("org.json.JSONObject");
+    const root = JSONObject.$new(json);
+    const list = root.optJSONArray("list");
+    if (list === null || list.length() === 0) return null;
+    const poi = list.getJSONObject(0);
+    const name = String(poi.optString("e_navi_poiName", "")).trim();
+    const lon = Number(poi.optDouble("e_navi_longitude", Number.NaN));
+    const lat = Number(poi.optDouble("e_navi_latitude", Number.NaN));
+    return validDest(name.length > 0 ? name : "目的地", lat, lon) ? { name: name, lat: lat, lon: lon } : null;
+  } catch (e) {
+    log("parse_first_poi_failed: " + e);
+    return null;
+  }
+}
+
+/** 带坐标起导航（这条已实测能直接进导航态） */
+function sendAmapNaviUri(context: any, dest: Dest): boolean {
+  try {
+    const Intent: any = Java.use("android.content.Intent");
+    const UriBuilder: any = Java.use("android.net.Uri$Builder");
+    const uri = UriBuilder.$new()
+      .scheme("androidauto")
+      .authority("navi")
+      .appendQueryParameter("poiname", dest.name)
+      .appendQueryParameter("lat", String(dest.lat))
+      .appendQueryParameter("lon", String(dest.lon))
+      .appendQueryParameter("style", "2")
+      .appendQueryParameter("dev", "0")
+      .appendQueryParameter("sourceApplication", "小菱")
+      .build();
+    const intent = Intent.$new("android.intent.action.VIEW", uri);
+    intent.setPackage(resolveAmapPackage());
+    intent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+    startAmapIntent(context, intent);
+    log("amap_navi_uri_sent name=" + dest.name + " lat=" + dest.lat + " lon=" + dest.lon);
+    return true;
+  } catch (e) {
+    fail("amap_navi_uri_failed: " + e);
+    return false;
+  }
+}
+
+/** 小菱收到 psmap 的搜索结果后，直接转成高德导航 */
+function installPoiResultHook(): boolean {
+  try {
+    const CB: any = Java.use("com.aispeech.lyra.adapter.navi.DeSayNaviCallBack");
+    const m = CB.onDesayNaviAPIAction.overload("java.lang.String", "java.lang.String");
+    m.implementation = function (actionValue: unknown, jsonValue: unknown): void {
+      const action = String(actionValue === null || actionValue === undefined ? "" : actionValue);
+      const json = String(jsonValue === null || jsonValue === undefined ? "" : jsonValue);
+      if (isEnabled() && naviMode() === "direct" && action.indexOf("poi.search.update") >= 0) {
+        const dest = parseFirstPoi(json);
+        if (dest !== null && sendAmapNaviUri(resolveContext(), dest)) {
+          lastPoiAt = Date.now();
+          bumpRedirect("poi_first", dest.name, dest.lat, dest.lon);
+          log("poi_first_navi name=" + dest.name + " lat=" + dest.lat + " lon=" + dest.lon);
+          speakOkay();
+          return; // 吞掉：不再走原车地图的选点/导航
+        }
+      }
+      return m.call(this, actionValue, jsonValue);
+    };
+    log("hooked DeSayNaviCallBack.onDesayNaviAPIAction");
+    return true;
+  } catch (e) {
+    log("poi_result_hook_failed: " + e);
+    return false;
+  }
+}
+
 function installCallbackHook(): boolean {
   try {
     const Service: any = Java.use("com.sgmw.voice_engine.StartUpService");
@@ -768,9 +1156,73 @@ function installCallbackHook(): boolean {
       const data = String(dataValue === null || dataValue === undefined ? "" : dataValue);
       if (!isEnabled()) return callback.call(this, typeValue, dataValue);
 
+      if (OPEN_TYPES.has(type)) {
+        // 回家/公司前小菱会先发 OPEN 把原车地图拉前台，这一步必须吞掉
+        if (launchAmap(resolveContext())) {
+          log("navi_open_redirected type=" + type);
+          bumpRedirect("open", "amap", 0, 0);
+          return;
+        }
+        return callback.call(this, typeValue, dataValue);
+      }
+
       if (QUERY_TYPES.has(type)) {
-        // 原车 psmap 需要这条 query 才会真正去搜 POI 并回传列表；
-        // 用截止时间戳通知 psmap 侧抑制窗口，避免进程重启导致永久抑制或多 timer 竞态。
+        // 4.2.49 实测链路：VrNaviManager.searchPoiDest -> callBackFunc(QUERY_DEST)
+        // -> 这里 -> focus 总线 -> psmap 自己 searchPoiDest2() 并 startActivity(SplashActivity)。
+        // 也就是说 psmap 是被这条 query 唤醒的，必须在**这一层**吞掉，改发给第三方地图。
+        const query = parseQueryName(data);
+        if (query.length > 0) {
+          const ctx = resolveContext();
+          const mode = naviMode();
+          if (mode === "direct") {
+            // 免 key 拿坐标：把 query 放行给原车地图去搜（它的搜索结果是带经纬度的），
+            // 同时打开抑制窗口让 psmap 侧 agent 把地图界面按住；
+            // 结果会在 DeSayNaviCallBack.onDesayNaviAPIAction 里被截获并转给高德。
+            setProp(PROP_SUPPRESS_UNTIL, String(Date.now() + SUPPRESS_WINDOW_MS));
+            log("query_passthrough_direct query=" + query);
+            callback.call(this, typeValue, dataValue);
+            // 冷启动时地图进程刚起、还没注册 focus 接收者，第一次 query 会丢；
+            // 2.5 秒没等到 POI 结果就补发，最多两次。
+            const savedType = typeValue;
+            const savedData = dataValue;
+            const self = this;
+            const queryStartedAt = Date.now();
+            const retry = (remaining: number) => {
+              setTimeout(() => {
+                Java.perform(() => {
+                  if (!isEnabled() || naviMode() !== "direct") return;
+                  // 已经拿到这次 query 的 POI 结果，就不再补发
+                  if (lastPoiAt >= queryStartedAt) return;
+                  log("query_retry_direct remaining=" + remaining);
+                  try { callback.call(self, savedType, savedData); } catch (e) { log("query_retry_failed: " + e); }
+                  if (remaining > 1) retry(remaining - 1);
+                });
+              }, 2500);
+            };
+            retry(2);
+            return;
+          }
+          const running = isAmapRunning(ctx);
+          if (sendAmapKeywordList(ctx, query)) {
+            bumpRedirect("search", query, 0, 0);
+            log("search_redirected type=" + type + " query=" + query + " amap_running=" + running);
+            // 冷启动时首次 keywords 常因地图还没初始化而"未找到结果"，等它起来再补一次
+            if (!running) {
+              scheduleJava(4500, () => {
+                try {
+                  sendAmapKeywordList(resolveContext(), query);
+                  log("amap_keyword_list_resent name=" + query);
+                } catch (e) {
+                  fail("keyword_resent_failed: " + e);
+                }
+              });
+            }
+            speakOkay();
+            closeVoiceOverlayAndStopSr();
+            return; // 吞掉：psmap 收不到 query，就不会起 SplashActivity
+          }
+        }
+        // 拿不到关键词或发送失败 -> 退回旧行为（放行 + 给 psmap 一个抑制窗口）
         setProp(PROP_SUPPRESS_UNTIL, String(Date.now() + SUPPRESS_WINDOW_MS));
         log("query_passthrough type=" + type + " data=" + short(data, 160));
         return callback.call(this, typeValue, dataValue);
@@ -821,14 +1273,72 @@ function installCallbackHook(): boolean {
   }
 }
 
+// 4.2.49（Lyra 4.0）兜底：DeSayNaviProxy.startNavigation(String json) 是导航总入口。
+// 入参是 Gson 序列化的 NaviProtocol<NaviStart>：
+//   {"protocolId":11001,"data":{"destName":..,"destLon":..,"destLat":..,...}}
+// 字段名依据反编译 /tmp/lyrasrc/sources/com/aispeech/integrate/contract/business/navi/NaviStart.java
+// 的字段声明（destName / destLon / destLat，无 @SerializedName），
+// DeSayNaviProxy 用的是 new Gson() 默认配置 → JSON key 就是字段名。
+function parseDesayStartPayload(json: string): Dest | null {
+  try {
+    const JSONObject: any = Java.use("org.json.JSONObject");
+    const root = JSONObject.$new(json);
+    const data = root.optJSONObject("data");
+    if (data === null) return null;
+    const name = String(data.optString("destName", "")).trim();
+    const lat = Number(data.optDouble("destLat", Number.NaN));
+    const lon = Number(data.optDouble("destLon", Number.NaN));
+    if (!validDest(name, lat, lon)) return null;
+    return { name: name, lat: lat, lon: lon };
+  } catch (e) {
+    log("desay_parse_failed: " + short(e));
+    return null;
+  }
+}
+
+function installDeSayProxyHook(caps: Caps): boolean {
+  if (!caps.desay_proxy) {
+    log("desay_proxy_hook_skipped cap=0");
+    return false;
+  }
+  try {
+    const Proxy: any = Java.use(CLS_DESAY_PROXY);
+    const start = Proxy.startNavigation.overload("java.lang.String");
+    start.implementation = function (jsonValue: any): void {
+      if (!isEnabled()) return start.call(this, jsonValue);
+      const json = String(jsonValue === null || jsonValue === undefined ? "" : jsonValue);
+      // 兜底路径：vrNavi 的 hook 若已重定向，redirect() 的 10 秒同目的去重会直接返回 true，
+      // 这里就不再重发（也不会把原车链路放回去）。
+      const dest = parseDesayStartPayload(json);
+      if (dest !== null) {
+        log("desay_start_navigation name=" + dest.name);
+        if (redirect(dest, "desay_proxy")) return;
+      }
+      return start.call(this, jsonValue);
+    };
+    log("hooked DeSayNaviProxy.startNavigation");
+    return true;
+  } catch (e) {
+    fail("desay_proxy_hook_failed: " + e);
+    return false;
+  }
+}
+
 Java.perform(() => {
   log("java_available android=" + Java.androidVersion
     + " version=" + HOOK_VERSION + " pid=" + Process.id);
   if (prop(PROP_ENABLED, "") === "") setProp(PROP_ENABLED, "1");
+  // 装 hook 之前先探测能力（不能抛），结果写属性供 UI 判降级。
+  detectedCaps = probeCaps();
+  const profile = resolveProfile(detectedCaps);
+  setProp(PROP_CAPS, capsToString(detectedCaps));
+  setProp(PROP_PROFILE, profile);
+  log("caps " + capsToString(detectedCaps) + " profile=" + profile
+    + " navi_mode=" + naviMode());
   if ((globalThis as any)[INSTALL_MARK] === true) {
     mark();
     log("hooks_installed version=" + HOOK_VERSION + " mode=bingo enabled=" + isEnabled()
-      + " reused=true");
+      + " reused=true profile=" + profile);
     return;
   }
   installSessionHooks();
@@ -839,7 +1349,10 @@ Java.perform(() => {
   if (installDispatchHook()) coreHooks += 1;
   if (installVoiceUiHook()) coreHooks += 1;
   if (installRouteHook()) coreHooks += 1;
+  installPoiResultHook();
   if (installCallbackHook()) coreHooks += 1;
+  // 新版总入口，仅当类存在时安装；不计入 coreHooks（保底路径）。
+  installDeSayProxyHook(detectedCaps);
   if (coreHooks === 0) {
     log("fatal error=no_core_hook_installed");
     throw new Error("no_core_hook_installed");
@@ -848,5 +1361,6 @@ Java.perform(() => {
   setProp(PROP_SUPPRESS_UNTIL, "0");
   setProp(PROP_ERROR, "");
   mark();
-  log("hooks_installed version=" + HOOK_VERSION + " mode=bingo enabled=" + isEnabled());
+  log("hooks_installed version=" + HOOK_VERSION + " mode=bingo enabled=" + isEnabled()
+    + " profile=" + profile + " core_hooks=" + coreHooks);
 });

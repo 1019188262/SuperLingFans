@@ -19,10 +19,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
-/** 小菱高德导航的可选高德包名（官方/魔改版），通过系统属性传给 Frida 脚本。 */
+/**
+ * 小菱高德导航的可选高德包名（官方/魔改版）与导航方式，通过系统属性传给 Frida 脚本。
+ *
+ * <p>设置值兼容两种形态：{@code <pkg>}（等价 direct）与 {@code <pkg>|list}；模式由 agent 侧消费
+ * （{@code debug.lf.voice_navi_mode = direct|list}），App 只负责下发，不决定实际唤起方式。
+ */
 public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
     static final String ENABLED_PROP = "debug.lf.voice_navi_bingo_enabled";
     static final String PACKAGE_PROP = "debug.lf.voice_navi_bingo_amap_package";
+    static final String MODE_PROP = "debug.lf.voice_navi_mode";
+    static final String MODE_DIRECT = "direct";
+    static final String MODE_LIST = "list";
     static final String AMAP_ACTION = "AUTONAVI_STANDARD_BROADCAST_RECV";
     private static final String PACKAGE_PATTERN = "[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+";
 
@@ -37,7 +45,11 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
     }
 
     @Override public boolean accepts(@Nullable String value) {
-        return "off".equals(value) || isSelectablePackage(value);
+        if ("off".equals(value)) return true;
+        String packageName = packagePart(value);
+        String mode = modePart(value);
+        return isSelectablePackage(packageName)
+                && (mode.isEmpty() || MODE_DIRECT.equals(mode) || MODE_LIST.equals(mode));
     }
 
     @Override public boolean desiredEnabled(@NonNull String value) {
@@ -54,12 +66,20 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
 
     @NonNull @Override public PreparedHookRequest prepare(
             @NonNull String value, @NonNull HookRuntimeTransport transport) {
-        if (!isSelectablePackage(value)) {
+        String normalized = normalize(value);
+        String packageName = packagePart(normalized);
+        String mode = modePart(normalized);
+        if (!isSelectablePackage(packageName)) {
             throw new IllegalArgumentException("请选择当前可启动的高德应用");
         }
-        String output = transport.shell("setprop " + PACKAGE_PROP + " '" + value + "'");
-        if (output.startsWith("ADB_")) throw new IllegalStateException("ADB_NOT_CONNECTED");
-        return new PreparedHookRequest(Collections.emptyMap(), value);
+        // 两条属性分开发：老 agent 只认包名，新 agent 再读模式，互不阻塞。
+        String packageOutput = transport.shell(
+                "setprop " + PACKAGE_PROP + " '" + packageName + "'");
+        if (packageOutput.startsWith("ADB_")) throw new IllegalStateException("ADB_NOT_CONNECTED");
+        String modeOutput = transport.shell(
+                "setprop " + MODE_PROP + " '" + (mode.isEmpty() ? MODE_DIRECT : mode) + "'");
+        if (modeOutput.startsWith("ADB_")) throw new IllegalStateException("ADB_NOT_CONNECTED");
+        return new PreparedHookRequest(Collections.emptyMap(), normalized);
     }
 
     @NonNull @Override public HookFeatureReadback readActual(
@@ -85,13 +105,17 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
         if (!isSelectablePackage(value)) {
             return HookFeatureReadback.unknown("无法读取已选高德应用");
         }
-        return new HookFeatureReadback(value, applicationLabel(value), true,
-                Collections.emptyMap());
+        // 模式属性缺失或非法（老配置/老 agent 写的）一律按直接导航算，不把状态做成未知。
+        String mode = firstLine(shell.apply("getprop " + MODE_PROP));
+        if (mode.startsWith("ADB_") || !MODE_LIST.equals(mode)) mode = MODE_DIRECT;
+        String combined = MODE_LIST.equals(mode) ? value + "|" + MODE_LIST : value;
+        return new HookFeatureReadback(combined, applicationLabel(value) + " · " + modeLabel(mode),
+                true, Collections.emptyMap());
     }
 
     @Override public boolean actualMatches(@NonNull String value,
                                            @NonNull HookFeatureReadback actual) {
-        return actual.valid && value.equals(actual.value);
+        return actual.valid && normalize(value).equals(normalize(actual.value));
     }
 
     @Override public boolean restoreAvailable() { return false; }
@@ -123,6 +147,32 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
         result.add(options.get(0));
         result.addAll(apps);
         return Collections.unmodifiableList(result);
+    }
+
+    /** 规范化：`off` | `pkg` | `pkg|list`；`pkg|direct` 收敛成 `pkg`，与老配置等价。 */
+    @NonNull @Override public String normalize(@NonNull String value) {
+        if (value.isEmpty() || "off".equals(value)) return "off";
+        String packageName = packagePart(value);
+        if (packageName.isEmpty()) return "off";
+        return MODE_LIST.equals(modePart(value)) ? packageName + "|" + MODE_LIST : packageName;
+    }
+
+    /** 包名部分；包名里不会出现 `|`，直接按第一个分隔符切。 */
+    @NonNull static String packagePart(@Nullable String value) {
+        if (value == null) return "";
+        int separator = value.indexOf('|');
+        return (separator < 0 ? value : value.substring(0, separator)).trim();
+    }
+
+    /** 模式部分；没有分隔符时返回空串（按 direct 处理）。 */
+    @NonNull static String modePart(@Nullable String value) {
+        if (value == null) return "";
+        int separator = value.indexOf('|');
+        return separator < 0 ? "" : value.substring(separator + 1).trim();
+    }
+
+    @NonNull private static String modeLabel(@NonNull String mode) {
+        return MODE_LIST.equals(mode) ? "先出候选列表" : "直接导航";
     }
 
     private boolean isSelectablePackage(@Nullable String packageName) {

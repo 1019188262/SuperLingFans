@@ -2961,9 +2961,9 @@
           "script": {
             "scriptId": "voice_navi_redirect_bingo_hook",
             "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
-            "bytes": 250621,
-            "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
+            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@4127c722e4f54dd8",
+            "bytes": 257893,
+            "sha256": "8cf4e168242b9fc3e0c353b6dd61f5b9f33dbad6a0f838a46a7326a13e012a61",
             "planBindings": [
               "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
             ]
@@ -2977,9 +2977,9 @@
           "script": {
             "scriptId": "psmap_suppress_bingo_hook",
             "assetPath": "frida/psmap_suppress_bingo_hook.js",
-            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
-            "bytes": 237661,
-            "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
+            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@fac0734bcf7f92e1",
+            "bytes": 238737,
+            "sha256": "22807607e93440e93c5b971627f0fbac9f8c42d575fdc9ca3a855dd7e7fbf533",
             "planBindings": [
               "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
             ]
@@ -6160,6 +6160,43 @@
           }
         }
       ]
+    },
+    {
+      "featureId": "reverse_line_hook",
+      "variantId": "bingo_series",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "BINGO_SERIES"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.reverse_line_bingo",
+          "runtimeContractId": "runtime.reverse_line_bingo.5f0c2e8a1b7d3c94",
+          "optional": false,
+          "scriptId": "reverse_line_bingo_hook",
+          "script": {
+            "scriptId": "reverse_line_bingo_hook",
+            "assetPath": "frida/reverse_line_bingo_hook.js",
+            "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
+            "bytes": 2699,
+            "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
+            "planBindings": [
+              "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
+            ]
+          }
+        }
+      ]
     }
   ],
   "scripts": [
@@ -7867,9 +7904,9 @@
     {
       "scriptId": "voice_navi_redirect_bingo_hook",
       "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
-      "bytes": 250621,
-      "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
+      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@4127c722e4f54dd8",
+      "bytes": 257893,
+      "sha256": "8cf4e168242b9fc3e0c353b6dd61f5b9f33dbad6a0f838a46a7326a13e012a61",
       "planBindings": [
         "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
       ]
@@ -7877,9 +7914,9 @@
     {
       "scriptId": "psmap_suppress_bingo_hook",
       "assetPath": "frida/psmap_suppress_bingo_hook.js",
-      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
-      "bytes": 237661,
-      "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
+      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@fac0734bcf7f92e1",
+      "bytes": 238737,
+      "sha256": "22807607e93440e93c5b971627f0fbac9f8c42d575fdc9ca3a855dd7e7fbf533",
       "planBindings": [
         "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
       ]
@@ -7892,6 +7929,16 @@
       "sha256": "cfbde41566e007c05f36558ba3d6f382675c55009c786a5a9e10fb4ac7f5ba27",
       "planBindings": [
         "plan.apa_multi_view|runtime.apa_multi_view.29fa2704913a6d39"
+      ]
+    },
+    {
+      "scriptId": "reverse_line_bingo_hook",
+      "assetPath": "frida/reverse_line_bingo_hook.js",
+      "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
+      "bytes": 2699,
+      "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
+      "planBindings": [
+        "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
       ]
     }
   ]

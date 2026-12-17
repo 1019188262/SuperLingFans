@@ -27,7 +27,7 @@ public final class LocalScriptPackagingTest {
         JSONObject payload = new JSONObject(new String(
                 Files.readAllBytes(localManifest), StandardCharsets.UTF_8));
         JSONArray scripts = payload.getJSONArray("scripts");
-        assertEquals(173, scripts.length());
+        assertEquals(174, scripts.length());
         for (int index = 0; index < scripts.length(); index++) {
             JSONObject script = scripts.getJSONObject(index);
             String runtimeVersion = script.getString("runtimeVersion");
@@ -39,7 +39,7 @@ public final class LocalScriptPackagingTest {
                     text.contains("\"" + runtimeVersion + "\""));
         }
         try (Stream<Path> paths = Files.list(assetRoot)) {
-            assertEquals(173L, paths.filter(path -> path.toString().endsWith(".js")).count());
+            assertEquals(174L, paths.filter(path -> path.toString().endsWith(".js")).count());
         }
         try (Stream<Path> paths = Files.walk(moduleRoot.resolve("src/main/assets"))) {
             assertFalse(paths.anyMatch(path -> path.toString().endsWith(".sl")));
@@ -58,8 +58,8 @@ public final class LocalScriptPackagingTest {
         assertEquals(1, payload.getLong("releaseSequence"));
         assertTrue(payload.getString("buildId").startsWith("local-"));
         LocalHookManifest manifest = LocalHookManifest.parse(Files.readAllBytes(path));
-        assertEquals(173, manifest.scriptCount());
-        assertEquals(159, manifest.contractCount());
+        assertEquals(174, manifest.scriptCount());
+        assertEquals(160, manifest.contractCount());
         JSONArray contracts = payload.getJSONArray("contracts");
         for (int index = 0; index < contracts.length(); index++) {
             JSONArray plans = contracts.getJSONObject(index).getJSONArray("plans");

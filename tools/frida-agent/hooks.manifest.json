@@ -2061,6 +2061,18 @@
         "-B",
         "iife"
       ]
+    },
+    {
+      "id": "reverse_line_bingo_hook",
+      "source": "tools/frida-agent/src/reverse_line_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/reverse_line_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
     }
   ]
 }

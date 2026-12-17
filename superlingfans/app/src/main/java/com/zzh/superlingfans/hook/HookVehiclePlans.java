@@ -100,6 +100,17 @@ final class HookVehiclePlans {
             .waiting("等待全景原生服务")
             .build();
 
+    static final HookPlan REVERSE_LINE_BINGO = plan(
+            "reverse_line_bingo_hook", "dls_reverse_svr")
+            .contractIds("plan.reverse_line_bingo", "runtime.reverse_line_bingo.5f0c2e8a1b7d3c94")
+            .props("debug.lf.reverse_line_hook_state", "debug.lf.reverse_line_hook_pid",
+                    "debug.lf.reverse_line_hook_version")
+            .mode("debug.lf.reverse_line_hook_mode", "bingo")
+            .healthyStates("installed", "skipped")
+            .diagnosticTag("LF_REVERSE_LINE_BINGO")
+            .waiting("等待倒车影像服务")
+            .build();
+
     static final HookPlan APA_MULTI_VIEW_F410S = plan(
             "apa_multi_view_f410s_hook", "com.dji.autoivi")
             .props("debug.lf.apa_multi_view_state", "debug.lf.apa_multi_view_pid",
