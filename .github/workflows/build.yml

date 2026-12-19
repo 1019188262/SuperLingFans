@@ -17,14 +17,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Grant execute permission for gradlew
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Enter project folder
+        working-directory: ./superlingfans
         run: chmod +x gradlew
 
       - name: Build Release APK
+        working-directory: ./superlingfans
         run: ./gradlew clean assembleRelease
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: superlingfans/app/build/outputs/apk/release/app-release.apk
