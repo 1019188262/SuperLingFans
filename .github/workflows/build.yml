@@ -26,23 +26,22 @@ jobs:
           cd $ANDROID_HOME
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q commandlinetools-linux-11076708_latest.zip
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
           yes | $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME --licenses
           $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: List directory
-        run: ls -la
-
-      - name: Grant execute permission
-        working-directory: ./superlingfans
-        run: chmod +x gradlew
+      - name: Show directory tree
+        run: ls -R
 
       - name: Build Release APK
-        working-directory: ./superlingfans
+        working-directory: ./SuperLingFans
         run: ./gradlew clean assembleRelease --stacktrace
+
+      - name: Find all APK
+        run: find . -iname "*.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: superlingfans/app/build/outputs/apk/release/app-release.apk
+          path: ./**/build/outputs/apk/release/*.apk
+          if-no-files-found: error
