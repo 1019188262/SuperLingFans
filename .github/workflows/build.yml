@@ -30,10 +30,12 @@ jobs:
           $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Show directory tree
-        run: ls -R
+        run: ls -la
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
 
       - name: Build Release APK
-        working-directory: ./SuperLingFans
         run: ./gradlew clean assembleRelease --stacktrace
 
       - name: Find all APK
